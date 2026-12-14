@@ -84,7 +84,6 @@ for _ in range(8):
     R.p("", apres=12)
 R.p("Benjamin Danielou", align="centre", taille=12, apres=2)
 R.p("Novembre 2026", align="centre", taille=12, apres=2)
-R.p("Diffusion restreinte", align="centre", taille=10, italique=True)
 
 # ================================================================ sommaire
 R.saut_page()
