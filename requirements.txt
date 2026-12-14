@@ -1,0 +1,8 @@
+# Pour utiliser l'outil (interface et modèles) : pip install -r requirements.txt
+numpy>=1.24
+openpyxl>=3.1
+Pillow>=10.0
+
+# Seulement pour régénérer les maquettes Excel et le document Word (facultatif) :
+#   pip install matplotlib python-docx pymupdf
+# et LibreOffice pour recalculer les maquettes et numéroter le sommaire du Word.

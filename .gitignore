@@ -1,0 +1,23 @@
+# ---- Documents confidentiels ou personnels : ils restent sur l'ordinateur
+/consigne et codes/
+/NOTES_PROJET.md
+/.claude/
+*brouillon*.docx
+*annoté*.docx
+~$*
+
+# ---- Python
+__pycache__/
+*.pyc
+
+# ---- Données téléchargées : l'outil les retélécharge seul à la première recherche
+/outil (interface et modèles)/cache_dvf/
+/outil (interface et modèles)/cache_comparaison/
+/outil (interface et modèles)/resultats/
+/outil (interface et modèles)/donnees_cerema/*.zip
+/outil (interface et modèles)/cache_sources/*
+# ... sauf les ventes répétées DVF+ (8 Mo), calculées à partir d'un fichier de 1,6 Go qu'on ne retélécharge
+# pas à chaque fois : sans elles, l'indice local du modèle B retombe sur l'INSEE.
+!/outil (interface et modèles)/cache_sources/vr_paires_*.json.gz
+carte_zones_ventes_repetees.png
+exemple_ventes_repetees.png

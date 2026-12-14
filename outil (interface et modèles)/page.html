@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Valorisation immobilière — trois modèles</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+ :root{
+  --fond:#f3f4f7;--carte:#fff;--texte:#141a24;--doux:#6a7383;--trait:#e4e7ee;
+  --marine:#0f2a47;--marine2:#1f4e79;
+  --j:#3d5a80;--j-clair:#e8eef6;      /* modèle par comparaison */
+  --a:#b5651d;--a-clair:#fbf0e6;      /* modèle A */
+  --b:#2e7d4f;--b-clair:#e6f4ec;      /* modèle B */
+  --alerte:#9a5b00;--alerte-fond:#fff6e5;--ombre:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06)}
+ *{box-sizing:border-box}
+ body{margin:0;font:14.5px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--fond);color:var(--texte)}
+ header{background:linear-gradient(120deg,var(--marine) 0%,var(--marine2) 100%);color:#fff;padding:26px 32px 30px}
+ header .sur{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+ header h1{margin:6px 0 4px;font-size:24px;font-weight:650}
+ header p{margin:0;opacity:.8;font-size:13.5px}
+ main{max-width:1200px;margin:-14px auto 0;padding:0 24px 70px}
+ .carte{background:var(--carte);border-radius:14px;box-shadow:var(--ombre);padding:18px 20px;margin-bottom:16px}
+ h2{font-size:17px;margin:30px 4px 12px;font-weight:650}
+ h3{font-size:14.5px;margin:0 0 12px;font-weight:650;display:flex;align-items:center;gap:8px}
+ .pastille{width:10px;height:10px;border-radius:50%;display:inline-block}
+ /* formulaire */
+ .bloc-form{border-left:4px solid var(--trait)}
+ .bloc-form.j{border-left-color:var(--j)} .bloc-form.a{border-left-color:var(--a)} .bloc-form.b{border-left-color:var(--b)}
+ .bloc-form h3 small{font-weight:400;color:var(--doux);font-size:13px}
+ .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px 14px;align-items:end}
+ .large{grid-column:span 2}
+ label{display:flex;flex-direction:column;font-size:12px;color:var(--doux);gap:5px;font-weight:500}
+ input,select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid #d5dae3;border-radius:8px;background:#fff;color:var(--texte);min-width:0;transition:border-color .15s,box-shadow .15s}
+ input:focus,select:focus{outline:none;border-color:var(--marine2);box-shadow:0 0 0 3px rgba(31,78,121,.15)}
+ details.param{margin-top:12px} details.param summary{cursor:pointer;color:var(--marine2);font-size:13px;font-weight:600}
+ .actions{display:flex;gap:10px;align-items:center;margin:6px 0 4px}
+ button{font:inherit;font-weight:600;padding:11px 24px;border:0;border-radius:9px;background:var(--marine2);color:#fff;cursor:pointer;box-shadow:var(--ombre)}
+ button:hover{background:var(--marine)} button:disabled{opacity:.45;cursor:default}
+ button.second{background:#fff;color:var(--marine2);border:1px solid #cfd8e3;box-shadow:none}
+ #etat{margin:12px 4px;color:var(--doux);font-size:13px} .erreur{color:#b42318!important}
+ .cache{display:none}
+ /* tuiles de synthèse */
+ .trois{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+ .tuile{background:var(--carte);border-radius:14px;box-shadow:var(--ombre);padding:18px 20px;border-top:5px solid var(--trait);display:flex;flex-direction:column;gap:4px}
+ .tuile.j{border-top-color:var(--j)} .tuile.a{border-top-color:var(--a)} .tuile.b{border-top-color:var(--b)}
+ .tuile .nom{font-size:12.5px;font-weight:600;color:var(--doux);text-transform:uppercase;letter-spacing:.05em}
+ .tuile .valeur{font-size:30px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+ .tuile .sous{font-size:13px;color:var(--doux)}
+ .tuile .bonus{font-size:13px;font-weight:600;color:var(--j)}
+ /* étiquettes de sources */
+ .etiquettes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+ .etiq{font-size:11.5px;padding:3px 9px;border-radius:20px;background:#eef1f6;color:#3b4658;text-decoration:none;border:1px solid #e0e5ee;white-space:nowrap}
+ a.etiq:hover{background:var(--marine2);color:#fff;border-color:var(--marine2)}
+ a.etiq::after{content:" ↗";opacity:.6}
+ /* tableaux */
+ table{width:100%;border-collapse:collapse;font-size:13.5px}
+ td,th{padding:7px 8px;border-bottom:1px solid var(--trait);text-align:left;vertical-align:top}
+ th{color:var(--doux);font-weight:600;font-size:12px}
+ td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ tr.gras td{font-weight:700;background:#f7f8fb} tr.gras td.n{font-size:15px}
+ tr[title] td:first-child::after{content:"ⓘ";margin-left:6px;color:#9aa4b5;font-size:12px}
+ .mot{padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600}
+ .faible{background:#e3f4e8;color:#1e6b33}.modéré{background:#fdf1d8;color:#8a5a00}.élevé{background:#fbe3e0;color:#a3261d}.inconnu{background:#eee;color:#666}
+ ul.alertes{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+ ul.alertes li{background:var(--alerte-fond);color:var(--alerte);border-radius:8px;padding:7px 10px 7px 30px;font-size:13px;position:relative}
+ ul.alertes li::before{content:"!";position:absolute;left:10px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--alerte);color:#fff;font-size:10px;font-weight:700;text-align:center;line-height:14px}
+ .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+ .stat{background:var(--j-clair);border-radius:10px;padding:12px 14px}
+ .stat small{display:block;color:var(--doux);font-size:12px} .stat b{font-size:18px;font-variant-numeric:tabular-nums}
+ .deux{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+ .modele.a h3 .pastille{background:var(--a)} .modele.b h3 .pastille{background:var(--b)} .modele.j h3 .pastille{background:var(--j)}
+ #carte{height:330px;border-radius:10px}
+ details.ventes summary{cursor:pointer;font-weight:650;font-size:14.5px}
+ .sous-titre{font-size:12.5px;font-weight:600;color:var(--doux);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+ /* graphique final */
+ #graphique svg{width:100%;height:auto;display:block}
+ .lecture{font-size:13.5px;color:#3b4658;margin:10px 0 0}
+ @media (max-width:880px){.trois,.deux,.stats{grid-template-columns:1fr}.large{grid-column:auto}}
+</style></head><body>
+<header>
+ <div class="sur">Benjamin Danielou · outil de valorisation immobilière</div>
+ <h1>Valorisation immobilière — trois modèles</h1>
+ <p>Comparaison des ventes voisines, DPE compris · Valeur de rendement (modèle A) · Prix d'achat réactualisé (modèle B)</p>
+</header>
+<main>
+<form id="f">
+<div class="carte bloc-form">
+ <h3>Le bien</h3>
+ <div class="grille">
+  <label class="large">Adresse<input name="adresse" required value="1112 Allée des Thermes, 34990 Juvignac"></label>
+  <label>Type de bien<select name="type"><option>Appartement</option><option>Maison</option><option>Immeuble</option><option>Local commercial</option><option>Terrain</option></select></label>
+  <label>Surface (m²)<input name="surface" inputmode="decimal" value="59.35"></label>
+  <label>Pièces principales<input name="pieces" inputmode="numeric" value="3"></label>
+  <label title="Automatique : DPE retrouvé à l'adresse dans la base de l'ADEME">Classe DPE<select name="dpe"><option value="Automatique">Automatique (ADEME)</option><option>Inconnue</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select></label>
+ </div>
+</div>
+
+<div class="carte bloc-form j">
+ <h3>Modèle par comparaison <small>— ventes voisines et étiquette énergie</small></h3>
+ <div class="grille">
+  <label>Prix payé ou demandé (€)<input name="prix" inputmode="decimal" placeholder="facultatif"></label>
+  <label>Échelle de comparaison<select name="echelle"><option value="">Automatique</option><option value="rue">Rue (150 m)</option><option value="quartier">Quartier (700 m)</option><option value="commune">Commune</option></select></label>
+  <label>Surface des ventes, min<input name="surface_min" inputmode="decimal" placeholder="sans borne"></label>
+  <label>Surface des ventes, max<input name="surface_max" inputmode="decimal" placeholder="sans borne"></label>
+ </div>
+</div>
+
+<div class="carte bloc-form a">
+ <h3>Modèle A <small>— valeur de rendement</small></h3>
+ <div class="grille">
+  <label>Le bien est-il loué ?<select name="loue"><option>Oui</option><option>Non</option></select></label>
+  <label>Loyer du bail, charges comprises (€/mois)<input name="loyer_bail" inputmode="decimal" placeholder="si loué" value="917.55"></label>
+  <label>Charges de copropriété (€/an)<input name="charges_copro" inputmode="decimal" placeholder="vide : 913 € (repère)" value="2238"></label>
+  <label>Taxe foncière (€/an)<input name="taxe_fonciere" inputmode="decimal" placeholder="vide : estimée" value="1672"></label>
+  <label title="Comparé au terrain des maisons vendues dans la commune">Surface du terrain (m², maison)<input name="terrain" inputmode="decimal" placeholder="vide : terrain moyen"></label>
+ </div>
+ <details class="param"><summary>Paramètres</summary><div class="grille" style="margin-top:12px">
+  <label>Vacance (mois par an)<input name="vacance_mois" inputmode="decimal" placeholder="vide : 0" value="1"></label>
+  <label>Frais de gestion (%)<input name="frais_gestion" inputmode="decimal" placeholder="vide : 0" value="7"></label>
+  <label>Autres frais (%)<input name="frais_autres" inputmode="decimal" placeholder="vide : 0" value="3"></label>
+  <label>Rénovation F ou G (€/m²)<input name="cout_renov" inputmode="decimal" placeholder="vide : audits ADEME"></label>
+  <label>Prime exigée sur l'OAT (%)<input name="prime" inputmode="decimal" placeholder="vide : 0" value="2"></label>
+  <label>Taux saisi (%)<input name="taux_saisi" inputmode="decimal" placeholder="local commercial"></label>
+  <label>Écart de loyer anormal (%)<input name="seuil_loyer" inputmode="decimal" value="50" placeholder="vide : 50"></label>
+  <label>Surplus du bail compté (ans)<input name="duree_surplus" inputmode="decimal" value="3" placeholder="vide : 3"></label>
+ </div></details>
+</div>
+
+<div class="carte bloc-form b">
+ <h3>Modèle B <small>— prix d'achat réactualisé</small></h3>
+ <div class="grille">
+  <label>Prix d'achat hors frais de notaire (€)<input name="prix_achat" inputmode="decimal" value="178000"></label>
+  <label>Date d'achat<input name="date_achat" type="date" value="2022-07-22"></label>
+  <label>Mode d'acquisition<select name="mode"><option>Achat classique</option><option>Achat entre proches</option><option>Succession</option><option>Donation</option><option>Achat neuf sur plan (VEFA)</option></select></label>
+  <label>Travaux valorisants (€)<input name="travaux" inputmode="decimal" value="0"></label>
+  <label>Date des travaux<input name="date_travaux" type="date"></label>
+  <label class="large">Indice des prix<select name="indice">
+   <option value="local">Local — INSEE corrigé de l'écart de la commune (ventes répétées)</option>
+   <option value="insee">INSEE seul — la zone la plus fine publiée</option></select></label>
+  <label>Date de valorisation<input name="date_valo" type="date" id="date_valo"></label>
+ </div>
+</div>
+
+<div class="actions"><button type="submit">Estimer avec les trois modèles</button>
+ <button type="button" class="second" id="excel" disabled>Ventes du modèle par comparaison (Excel)</button></div>
+</form>
+<p id="etat">Première recherche dans une commune : environ 30 à 60 secondes (téléchargement des ventes et des loyers). Les suivantes sont immédiates.</p>
+
+<section id="res" class="cache">
+ <h2>Les trois valeurs</h2>
+ <div class="trois">
+  <div class="tuile j"><span class="nom">Modèle par comparaison · ventes voisines</span><span class="valeur" id="t_j">—</span><span class="sous" id="t_j2"></span><span class="bonus" id="t_j3"></span><div class="etiquettes" id="e_j"></div></div>
+  <div class="tuile a"><span class="nom">Modèle A · valeur de rendement</span><span class="valeur" id="t_a">—</span><span class="sous" id="t_a2"></span><div class="etiquettes" id="e_a"></div></div>
+  <div class="tuile b"><span class="nom">Modèle B · prix d'achat réactualisé</span><span class="valeur" id="t_b">—</span><span class="sous" id="t_b2"></span><div class="etiquettes" id="e_b"></div></div>
+ </div>
+
+ <h2>Modèle par comparaison — ventes DVF et DPE</h2>
+ <div class="carte modele j">
+  <div class="stats">
+   <div class="stat"><small>Prix médian au m²</small><b id="v_med">—</b></div>
+   <div class="stat"><small>Fourchette au m² (10e – 90e)</small><b id="v_fou">—</b></div>
+   <div class="stat"><small>Échelle retenue</small><b id="v_ech">—</b></div>
+   <div class="stat"><small>Risque global</small><b id="v_note">—</b></div>
+  </div>
+  <div class="deux">
+   <div><div id="carte"></div></div>
+   <div><table><thead><tr><th>Indicateur de risque</th><th>Valeur</th><th>Risque</th></tr></thead><tbody id="t_risques"></tbody></table>
+    <div class="sous-titre">Le DPE dans la comparaison</div><div id="dpe_corps"></div></div>
+  </div>
+ </div>
+
+ <div class="deux">
+  <div class="carte modele a"><h3><span class="pastille"></span>Modèle A — du loyer à la valeur</h3><div id="a_corps"></div></div>
+  <div class="carte modele b"><h3><span class="pastille"></span>Modèle B — du prix d'achat à la valeur</h3><div id="b_corps"></div></div>
+ </div>
+
+ <div class="carte"><details class="ventes"><summary>Ventes retenues par le modèle par comparaison</summary>
+  <table style="margin-top:10px"><thead><tr><th>Date</th><th>Adresse</th><th>Catégorie</th><th class="n">Surface</th><th class="n">Prix</th><th class="n">€/m²</th><th class="n">Distance</th><th>DPE</th><th class="n">Poids</th></tr></thead>
+  <tbody id="t_ventes"></tbody></table></details></div>
+
+ <h2>Toutes les valorisations</h2>
+ <div class="carte"><div id="graphique"></div><p class="lecture" id="lecture"></p></div>
+</section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const f=document.getElementById('f'), etat=document.getElementById('etat');
+document.getElementById('date_valo').value=new Date().toISOString().slice(0,10);
+const COUL={j:'#3d5a80',j2:'#7f97b8',a:'#b5651d',b:'#2e7d4f',b2:'#86b89a'};
+const eur=x=>x==null?'—':Math.round(x).toLocaleString('fr-FR')+' €';
+const pct=(x,s)=>x==null?'—':((s&&x>0)?'+':'')+(x*100).toFixed(2).replace('.',',')+' %';
+function fmt(v,k){
+ if(v==null)return '—';
+ if(k==='eur'||k==='eur_gras')return eur(v);
+ if(k==='eur_signe')return (v>0?'+':'')+eur(v);
+ if(k==='pct')return pct(v); if(k==='pct_signe')return pct(v,true);
+ if(k==='nb')return Math.round(v).toLocaleString('fr-FR');
+ if(k==='dec')return v.toFixed(1).replace('.',',');
+ return String(v)}
+const el=(tag,cl,txt)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(txt!=null)e.textContent=txt;return e};
+function td(t,cl){return el('td',cl,t)}
+function etiquettes(id,liste){const box=document.getElementById(id);box.innerHTML='';
+ for(const e of (liste||[])){let x;if(e.url){x=el('a','etiq',e.nom);x.href=e.url;x.target='_blank';x.rel='noopener'}else{x=el('span','etiq',e.nom)}box.append(x)}}
+function alertes(items){if(!items||!items.length)return null;const u=el('ul','alertes');for(const i of items)u.append(el('li',null,i));return u}
+// Le détail d'un modèle : un tableau libellé / valeur ; l'explication en info-bulle.
+function modele(id,r,tuile,cleEtiq){
+ const corps=document.getElementById(id);corps.innerHTML='';
+ if(!r||!r.applicable){corps.append(el('p','sous',r?r.message:'—'));
+  if(tuile){document.getElementById(tuile).textContent='—';document.getElementById(tuile+'2').textContent=r?r.message:''}return null}
+ const t=el('table');
+ for(const [lib,val,k,det] of r.lignes){const l=el('tr',k==='eur_gras'?'gras':null);if(det)l.title=det;
+  l.append(td(lib),td(fmt(val,k),k==='txt'?'':'n'));t.append(l)}
+ corps.append(t);
+ if(r.sensibilite&&r.sensibilite.length){corps.append(el('div','sous-titre','Sensibilité au taux'));const s=el('table');
+  for(const [lib,v] of r.sensibilite){const l=el('tr');l.append(td(lib),td(eur(v),'n'));s.append(l)}corps.append(s)}
+ if(r.controle&&r.controle.length){corps.append(el('div','sous-titre','Contrôle : ventes de la même adresse'));
+  const ct=el('table');ct.innerHTML='<tr><th>Date</th><th class="n">Prix</th><th class="n">Réactualisée</th><th class="n">Écart</th><th>Verdict</th></tr>';
+  for(const v of r.controle){const l=el('tr');l.append(td(v.date),td(eur(v.prix),'n'),td(eur(v.reactualise),'n'),td(pct(v.ecart,true),'n'),td(v.verdict));ct.append(l)}
+  corps.append(ct)}
+ const a=alertes(r.alertes);if(a)corps.append(a);
+ if(tuile)document.getElementById(tuile).textContent=eur(r.valeur);
+ if(cleEtiq)etiquettes(cleEtiq,r.etiquettes);
+ return r.valeur}
+// Le graphique final : une barre par valorisation, la fourchette des ventes voisines, les prix de référence.
+function graphique(barres,fourchette,reperes){
+ const box=document.getElementById('graphique');box.innerHTML='';
+ const tout=barres.map(b=>b.v).concat(reperes.map(r=>r.v)).concat(fourchette?[fourchette[0],fourchette[1]]:[]);
+ if(!tout.length)return;
+ const pas=v=>v>400000?50000:(v>150000?20000:10000);
+ const max0=Math.max(...tout), min0=Math.min(...tout), p=pas(max0);
+ const lo=Math.max(0,Math.floor(min0*0.85/p)*p), hi=Math.ceil(max0*1.05/p)*p;
+ const W=960,G=250,D=W-30,H0=34,ligne=46,H=H0+ligne*barres.length+(fourchette?ligne:0)+40;
+ const x=v=>G+(v-lo)/(hi-lo)*(D-G);
+ let s=`<svg viewBox="0 0 ${W} ${H}" font-family="Segoe UI,system-ui,sans-serif">`;
+ for(let v=lo;v<=hi;v+=p){s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${H0-8}" y2="${H-34}" stroke="#e8ebf1"/><text x="${x(v)}" y="${H-14}" font-size="12" fill="#8792a3" text-anchor="middle">${Math.round(v/1000).toLocaleString('fr-FR')} k€</text>`}
+ let y=H0;
+ if(fourchette){s+=`<text x="${G-14}" y="${y+21}" font-size="13" fill="#3b4658" text-anchor="end">Ventes voisines (10e – 90e)</text>
+  <rect x="${x(fourchette[0])}" y="${y+8}" width="${x(fourchette[1])-x(fourchette[0])}" height="20" rx="10" fill="#e8eef6" stroke="#b8c7dc"/>`;y+=ligne}
+ for(const b of barres){
+  s+=`<text x="${G-14}" y="${y+16}" font-size="13.5" font-weight="600" fill="#141a24" text-anchor="end">${b.lib}</text>`;
+  if(b.sous)s+=`<text x="${G-14}" y="${y+32}" font-size="11.5" fill="#8792a3" text-anchor="end">${b.sous}</text>`;
+  const w=Math.max(2,x(b.v)-G);
+  s+=`<rect x="${G}" y="${y+4}" width="${w}" height="26" rx="6" fill="${b.c}"/>`;
+  const dedans=w>110;
+  s+=`<text x="${dedans?G+w-10:G+w+8}" y="${y+22}" font-size="13.5" font-weight="700" fill="${dedans?'#fff':'#141a24'}" text-anchor="${dedans?'end':'start'}">${eur(b.v)}</text>`;
+  y+=ligne}
+ for(const r of reperes){const xr=x(r.v);
+  s+=`<line x1="${xr}" x2="${xr}" y1="${H0-6}" y2="${y}" stroke="#141a24" stroke-dasharray="5 4" stroke-width="1.3"/>
+   <text x="${xr}" y="${H0-12}" font-size="12" fill="#141a24" text-anchor="middle">${r.lib} : ${eur(r.v)}</text>`}
+ s+='</svg>';box.innerHTML=s}
+let carte=null,calque=null,derniers='';
+function couleur(p,bas,haut){const t=Math.max(0,Math.min(1,(p-bas)/((haut-bas)||1)));return `hsl(${Math.round(130-130*t)},60%,42%)`}
+f.addEventListener('submit',async e=>{
+ e.preventDefault();derniers=new URLSearchParams(new FormData(f)).toString();
+ etat.className='';etat.textContent='Calcul en cours…';document.getElementById('excel').disabled=true;
+ let r,m;try{[r,m]=await Promise.all([fetch('/estimer?'+derniers).then(x=>x.json()),fetch('/modeles?'+derniers).then(x=>x.json())])}
+ catch(err){etat.className='erreur';etat.textContent='Le serveur ne répond pas : '+err;return}
+ if(r.erreur){etat.className='erreur';etat.textContent=r.erreur;return}
+ const a=r.adresse,s=parseFloat((f.surface.value||'0').replace(',','.'))||0;
+ etat.textContent=`${a.label} · commune ${a.insee}`;
+ document.getElementById('res').classList.remove('cache');
+ // modèle par comparaison
+ document.getElementById('t_j').textContent=r.proposition?eur(r.proposition):'—';
+ const horsDVF=['57','67','68','976'].includes(a.departement);
+ document.getElementById('t_j2').textContent=r.proposition?`${eur(r.median)}/m² · ${r.n} ventes · ${r.echelle}`
+  :(!r.n?(horsDVF?'DVF ne couvre pas l\'Alsace-Moselle ni Mayotte.':'Aucune vente comparable.'):'Surface non renseignée');
+ const c=r.dpe||{applicable:false,message:'—'};
+ if(c.applicable){modele('dpe_corps',c);document.getElementById('t_j3').textContent=(r.classe_dpe&&c.valeur_sans_dpe)?`DPE ${r.classe_dpe} · sans le DPE : ${eur(c.valeur_sans_dpe)}`:'DPE du bien inconnu'}
+ else{document.getElementById('dpe_corps').innerHTML='';document.getElementById('dpe_corps').append(el('p','sous',c.message));document.getElementById('t_j3').textContent=''}
+ etiquettes('e_j',r.etiquettes||[]);
+ // modèles A et B
+ const va=modele('a_corps',m.a,'t_a','e_a'), vb=modele('b_corps',m.b,'t_b','e_b');
+ if(va)document.getElementById('t_a2').textContent=`${eur(va/s)}/m²`;
+ if(vb)document.getElementById('t_b2').textContent=`${eur(vb/s)}/m²`;
+ // détail du modèle par comparaison
+ document.getElementById('v_med').textContent=r.median?eur(r.median):'—';
+ document.getElementById('v_fou').textContent=r.bas?`${Math.round(r.bas).toLocaleString('fr-FR')} – ${eur(r.haut)}`:'—';
+ const d=r.disponibles;document.getElementById('v_ech').textContent=`${r.echelle} · ${r.n} ventes`;
+ const rq=r.risques;document.getElementById('v_note').textContent=rq.mot;
+ const tr=document.getElementById('t_risques');tr.innerHTML='';
+ for(const i of rq.indicateurs){const l=el('tr');l.title=i.detail;l.append(td(i.nom),td(i.valeur));
+  const cc=el('td');cc.append(el('span','mot '+i.mot,i.mot));l.append(cc);tr.append(l)}
+ const tv=document.getElementById('t_ventes');tv.innerHTML='';
+ for(const v of r.ventes){const l=el('tr');
+  l.append(td(v.date),td(`${v.numero} ${v.voie}`),td(v.categorie),td(v.surface+' m²','n'),td(eur(v.valeur),'n'),td(v.prix_m2.toLocaleString('fr-FR'),'n'),td(v.d+' m','n'),td(v.dpe||'?'),td(v.poids.toLocaleString('fr-FR'),'n'));tv.append(l)}
+ if(window.L){if(!carte){carte=L.map('carte');L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(carte)}
+  if(calque)calque.remove();calque=L.layerGroup().addTo(carte);const bas=r.bas||0,haut=r.haut||1,pts=[[a.lat,a.lon]];
+  for(const v of r.ventes){pts.push([v.lat,v.lon]);L.circleMarker([v.lat,v.lon],{radius:6,weight:1,color:'#333',fillColor:couleur(v.prix_m2,bas,haut),fillOpacity:.85})
+   .bindTooltip(`${v.date} · ${v.numero} ${v.voie}<br>${v.surface} m² · ${eur(v.valeur)} · ${v.prix_m2} €/m²`).addTo(calque)}
+  L.marker([a.lat,a.lon]).bindTooltip('Le bien').addTo(calque);carte.fitBounds(pts,{padding:[20,20],maxZoom:17});setTimeout(()=>carte.invalidateSize(),50)}
+ // graphique final
+ const barres=[];
+ if(r.proposition)barres.push({lib:'Modèle par comparaison',sous:'ventes voisines, DPE compris',v:r.proposition,c:COUL.j});
+ if(va)barres.push({lib:'Modèle A',sous:'valeur de rendement',v:va,c:COUL.a});
+ if(vb)barres.push({lib:'Modèle B',sous:'prix d\'achat réactualisé',v:vb,c:COUL.b});
+ const insee=m.b&&m.b.applicable?(m.b.lignes.find(l=>l[0].startsWith('Pour comparaison : avec l\'indice INSEE'))||[])[1]:null;
+ if(insee)barres.push({lib:'Modèle B, INSEE seul',sous:'pour comparaison',v:insee,c:COUL.b2});
+ const reperes=[];const prix=parseFloat((f.prix.value||'').replace(',','.'));if(prix>0)reperes.push({lib:'Prix payé ou demandé',v:prix});
+ graphique(barres,(r.bas&&s)?[r.bas*s,r.haut*s]:null,reperes);
+ const vals=barres.map(b=>b.v);
+ document.getElementById('lecture').textContent=vals.length>1?`Écart entre la plus basse et la plus haute : ${Math.round((Math.max(...vals)/Math.min(...vals)-1)*100)} %. Quand les modèles convergent, la valeur est solide ; quand ils divergent, l'écart dit où regarder (loyer réel, DPE, prix d'achat).`:'';
+ document.getElementById('excel').disabled=false;
+});
+document.getElementById('excel').onclick=()=>{if(derniers)location.href='/excel?'+derniers};
+</script></body></html>

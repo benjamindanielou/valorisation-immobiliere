@@ -1,0 +1,9 @@
+Dossier des fichiers DVF+ open-data du Cerema (indice local du modèle B).
+
+Deux fois par an, à chaque livraison du Cerema :
+1. Sur https://cerema.app.box.com/v/dvfplus-opendata, ouvrir le dossier de la dernière livraison, puis
+   le dossier « csv », et cliquer sur « Télécharger » (un .zip d'environ 1,6 Go).
+2. L'enregistrer dans ce dossier.
+3. Dans le dossier de l'outil, lancer : python preparer_dvfplus.py
+   Le calcul prend environ une minute. Les .zip peuvent ensuite aller à la corbeille : les ventes
+   répétées sont gardées dans cache_sources (environ 8 Mo).
